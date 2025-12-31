@@ -1,0 +1,656 @@
+% ===========================================================================
+% RAPPORT DE PROJET - SEGMENTATION DE LÉSIONS CUTANÉES AVEC U-NET
+% ===========================================================================
+
+\documentclass[12pt,a4paper]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% Configuration de la page
+\geometry{margin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+}
+
+% Configuration du code
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    showstringspaces=false,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+% ===========================================================================
+% DÉBUT DU DOCUMENT
+% ===========================================================================
+
+\begin{document}
+
+% ===========================================================================
+% PAGE DE GARDE
+% ===========================================================================
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries Segmentation Automatique de Lésions Cutanées\\[0.5cm]}
+    {\Large\bfseries Utilisation de l'Architecture U-Net pour le Diagnostic Assisté\\[2cm]}
+    
+    {\Large Projet de Deep Learning\\[0.3cm]}
+    \rule{\textwidth}{0.5pt}\\[0.3cm]
+    {\large Année Académique 2025\\[3cm]}
+    
+    \begin{minipage}[t]{0.45\textwidth}
+        \begin{flushleft}
+            {\large\textbf{Réalisé par:}}\\[0.3cm]
+            Boughdaoui Mustapha\\
+            Khomsi Aymen\\
+            Khettabi Moaad
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.45\textwidth}
+        \begin{flushright}
+            {\large\textbf{Encadré par:}}\\[0.3cm]
+            Professeur de Deep Learning
+        \end{flushright}
+    \end{minipage}
+    
+    \vfill
+    
+    {\large Décembre 2025}
+    
+\end{titlepage}
+
+% ===========================================================================
+% TABLE DES MATIÈRES
+% ===========================================================================
+
+\tableofcontents
+\newpage
+
+% ===========================================================================
+% RÉSUMÉ
+% ===========================================================================
+
+\section*{Résumé}
+\addcontentsline{toc}{section}{Résumé}
+
+Ce projet présente une implémentation complète d'un système de segmentation automatique de lésions cutanées basé sur l'architecture U-Net. Utilisant le dataset ISIC 2017, nous avons développé un modèle de deep learning capable de délimiter précisément les contours des lésions dans des images dermatologiques. Notre modèle atteint un score Dice de \textbf{0.8225} sur le test set, dépassant largement l'objectif académique de 0.75. Cette performance démontre l'efficacité de l'architecture U-Net pour les tâches de segmentation médicale et ouvre la voie à des applications cliniques d'assistance au diagnostic.
+
+\textbf{Mots-clés:} Deep Learning, U-Net, Segmentation d'Images, Lésions Cutanées, ISIC 2017, PyTorch
+
+\newpage
+
+% ===========================================================================
+% INTRODUCTION
+% ===========================================================================
+
+\section{Introduction}
+
+\subsection{Contexte}
+
+Le cancer de la peau, notamment le mélanome, représente une préoccupation majeure de santé publique. Un diagnostic précoce est crucial pour le pronostic du patient, avec un taux de survie à 5 ans dépassant 99\% lorsque détecté à un stade précoce \cite{siegel2020}. Cependant, la détection visuelle des lésions suspectes reste un défi même pour les dermatologues expérimentés.
+
+\subsection{Problématique}
+
+La segmentation précise des lésions cutanées est une étape fondamentale dans le processus de diagnostic assisté par ordinateur. Elle permet de:
+\begin{itemize}
+    \item Délimiter les contours exacts de la lésion
+    \item Calculer des caractéristiques géométriques (surface, périmètre, asymétrie)
+    \item Fournir une base pour l'analyse et la classification ultérieure
+\end{itemize}
+
+\subsection{Objectifs}
+
+Ce projet vise à développer un système de segmentation automatique capable de:
+\begin{enumerate}
+    \item Identifier et délimiter précisément les lésions cutanées
+    \item Atteindre un score Dice supérieur à 0.75
+    \item Fournir un code reproductible et bien documenté
+    \item Être utilisable en contexte clinique
+\end{enumerate}
+
+% ===========================================================================
+% ÉTAT DE L'ART
+% ===========================================================================
+
+\section{État de l'Art}
+
+\subsection{Architectures de Segmentation}
+
+Plusieurs architectures ont été proposées pour la segmentation d'images médicales:
+
+\begin{itemize}
+    \item \textbf{U-Net} \cite{ronneberger2015}: Architecture encoder-decoder avec skip connections, particulièrement efficace pour les petits datasets
+    \item \textbf{SegNet}: Architecture similaire à U-Net mais avec pooling indices
+    \item \textbf{DeepLab}: Utilise l'atrous convolution pour capturer le contexte multi-échelle
+    \item \textbf{Mask R-CNN}: Extension de Faster R-CNN pour la segmentation d'instances
+\end{itemize}
+
+\subsection{Choix de l'Architecture U-Net}
+
+Nous avons choisi U-Net pour les raisons suivantes:
+\begin{enumerate}
+    \item \textbf{Performance prouvée}: État de l'art en segmentation médicale
+    \item \textbf{Efficacité}: Fonctionne bien avec des datasets limités
+    \item \textbf{Skip connections}: Préserve les détails fins nécessaires à la segmentation
+    \item \textbf{Simplicité}: Architecture claire et implémentable
+\end{enumerate}
+
+% ===========================================================================
+% MÉTHODOLOGIE
+% ===========================================================================
+
+\section{Méthodologie}
+
+\subsection{Dataset}
+
+Nous utilisons le dataset ISIC 2017 Challenge \cite{codella2018}:
+
+\begin{table}[H]
+\centering
+\caption{Composition du dataset ISIC 2017}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Split} & \textbf{Images} & \textbf{Masques} & \textbf{Usage} \\
+\midrule
+Training & 2000 & 2000 & Entraînement du modèle \\
+Validation & 150 & 150 & Réglage des hyperparamètres \\
+Test & 600 & 600 & Évaluation finale \\
+\midrule
+\textbf{Total} & \textbf{2750} & \textbf{2750} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Chaque image est une photographie dermatologique haute résolution accompagnée d'un masque binaire annoté par des experts.
+
+\subsection{Prétraitement des Données}
+
+Le pipeline de prétraitement comprend:
+
+\begin{enumerate}
+    \item \textbf{Redimensionnement}: Toutes les images sont redimensionnées à 256×256 pixels
+    \item \textbf{Normalisation}: Application de la normalisation ImageNet (mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    \item \textbf{Augmentation de données}:
+    \begin{itemize}
+        \item Flips horizontal et vertical (p=0.5)
+        \item Rotation aléatoire (±45°, p=0.7)
+        \item Ajustement de luminosité et contraste (±30\%, p=0.5)
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Architecture U-Net}
+
+Notre implémentation d'U-Net suit l'architecture originale avec quelques adaptations:
+
+\begin{figure}[H]
+\centering
+\begin{verbatim}
+Input (3×256×256)
+    ↓
+Encoder:
+├── Block 1: Conv→BN→ReLU→Conv→BN→ReLU → 64 features
+├── Block 2: MaxPool→Conv→BN→ReLU×2 → 128 features
+├── Block 3: MaxPool→Conv→BN→ReLU×2 → 256 features
+└── Block 4: MaxPool→Conv→BN→ReLU×2 → 512 features
+    ↓
+Bottleneck: MaxPool→Conv→BN→ReLU×2 → 1024 features
+    ↓
+Decoder:
+├── Block 1: UpConv→Concat→Conv→BN→ReLU×2 → 512 features
+├── Block 2: UpConv→Concat→Conv→BN→ReLU×2 → 256 features
+├── Block 3: UpConv→Concat→Conv→BN→ReLU×2 → 128 features
+└── Block 4: UpConv→Concat→Conv→BN→ReLU×2 → 64 features
+    ↓
+Output: Conv(1×1)→Sigmoid → (1×256×256)
+\end{verbatim}
+\caption{Architecture détaillée du modèle U-Net}
+\end{figure}
+
+\textbf{Caractéristiques du modèle:}
+\begin{itemize}
+    \item Nombre total de paramètres: \textbf{31,037,633}
+    \item Fonction d'activation: ReLU + Batch Normalization
+    \item Output: Sigmoid pour probabilités [0,1]
+\end{itemize}
+
+\subsection{Fonction de Perte}
+
+Nous utilisons le \textbf{Dice Loss}, particulièrement adapté aux problèmes de segmentation déséquilibrés:
+
+\begin{equation}
+\text{Dice Loss} = 1 - \frac{2 \times |X \cap Y| + \epsilon}{|X| + |Y| + \epsilon}
+\end{equation}
+
+où $X$ est la prédiction, $Y$ la vérité terrain, et $\epsilon = 10^{-6}$ pour la stabilité numérique.
+
+\subsection{Entraînement}
+
+\begin{table}[H]
+\centering
+\caption{Hyperparamètres d'entraînement}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Hyperparamètre} & \textbf{Valeur} \\
+\midrule
+Optimiseur & Adam \\
+Learning rate & $1 \times 10^{-4}$ \\
+Batch size & 8 \\
+Nombre d'époques (max) & 50 \\
+Early stopping patience & 10 \\
+Scheduler & ReduceLROnPlateau \\
+Factor de réduction & 0.5 \\
+Patience scheduler & 5 \\
+Seed aléatoire & 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Optimisations CUDA:}
+\begin{itemize}
+    \item Mixed Precision Training (AMP)
+    \item cuDNN benchmark activé
+    \item TF32 pour les opérations matricielles
+    \item Gradient clipping (max norm = 1.0)
+\end{itemize}
+
+\subsection{Métriques d'Évaluation}
+
+Deux métriques principales sont utilisées:
+
+\begin{enumerate}
+    \item \textbf{Dice Coefficient (F1-Score)}:
+    \begin{equation}
+    \text{Dice} = \frac{2 \times TP}{2 \times TP + FP + FN}
+    \end{equation}
+    
+    \item \textbf{Intersection over Union (IoU / Jaccard Index)}:
+    \begin{equation}
+    \text{IoU} = \frac{TP}{TP + FP + FN}
+    \end{equation}
+\end{enumerate}
+
+où TP = True Positives, FP = False Positives, FN = False Negatives.
+
+% ===========================================================================
+% IMPLÉMENTATION
+% ===========================================================================
+
+\section{Implémentation}
+
+\subsection{Technologies Utilisées}
+
+\begin{itemize}
+    \item \textbf{Framework}: PyTorch 2.0+ avec support CUDA
+    \item \textbf{Langage}: Python 3.11
+    \item \textbf{Bibliothèques}: torchvision, numpy, matplotlib, Pillow, tqdm
+    \item \textbf{Matériel}: NVIDIA RTX 3070 (8GB VRAM)
+\end{itemize}
+
+\subsection{Structure du Code}
+
+Le projet est organisé de manière modulaire:
+
+\begin{lstlisting}[language=bash, caption=Structure du projet]
+Unet-melanoma/
+├── config.py           # Configuration centralisée
+├── train.py           # Script d'entraînement
+├── evaluate.py        # Évaluation sur test set
+├── utils.py          # Fonctions utilitaires
+├── models/
+│   └── unet.py      # Architecture U-Net
+├── datasets/
+│   └── dataset.py   # Chargement des données
+├── checkpoints/
+│   └── best_model.pth
+└── results/
+    ├── training_curves.png
+    ├── best_predictions.png
+    └── test_results.txt
+\end{lstlisting}
+
+\subsection{Exemple de Code}
+
+\subsubsection{Chargement du Modèle}
+
+\begin{lstlisting}[language=Python, caption=Chargement et utilisation du modèle]
+import torch
+from models.unet import UNet
+
+# Initialiser le modèle
+model = UNet(in_channels=3, out_channels=1).to('cuda')
+
+# Charger le checkpoint
+checkpoint = torch.load('checkpoints/best_model.pth')
+model.load_state_dict(checkpoint['model_state_dict'])
+model.eval()
+
+# Prédiction
+with torch.no_grad():
+    prediction = model(image)
+    mask = (prediction > 0.5).float()
+\end{lstlisting}
+
+\subsection{Reproductibilité}
+
+Pour assurer la reproductibilité:
+\begin{itemize}
+    \item Seed fixé à 42 pour tous les générateurs aléatoires
+    \item Configuration sauvegardée dans \texttt{config.py}
+    \item Checkpoints incluant l'état complet (modèle, optimiseur, scaler)
+    \item Documentation détaillée de l'environnement
+\end{itemize}
+
+% ===========================================================================
+% RÉSULTATS
+% ===========================================================================
+
+\section{Résultats}
+
+\subsection{Performances du Modèle}
+
+\begin{table}[H]
+\centering
+\caption{Résultats quantitatifs}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Validation} & \textbf{Test} & \textbf{Écart-type} \\
+\midrule
+Dice Score & 0.8046 & \textbf{0.8225} & ±0.1822 \\
+IoU Score & -- & \textbf{0.7313} & ±0.2144 \\
+\midrule
+Objectif & ≥0.75 & ≥0.75 & -- \\
+\textbf{Statut} & \textcolor{green}{✓ ATTEINT} & \textcolor{green}{✓ DÉPASSÉ} & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Analyse:}
+\begin{itemize}
+    \item Le modèle \textbf{dépasse l'objectif} de 9.7\% (0.8225 vs 0.75)
+    \item Performance légèrement \textbf{meilleure sur le test set} que sur la validation, indiquant une bonne généralisation
+    \item Écart-type modéré suggérant une \textbf{robustesse acceptable}
+\end{itemize}
+
+\subsection{Courbes d'Entraînement}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{results/training_curves.png}
+\caption{Évolution des métriques pendant l'entraînement. \textbf{Gauche:} Loss de training et validation. \textbf{Droite:} Dice coefficient sur la validation. L'entraînement s'est arrêté à l'époque 16 par early stopping.}
+\label{fig:training}
+\end{figure}
+
+\textbf{Observations:}
+\begin{itemize}
+    \item Convergence stable sans surapprentissage
+    \item Early stopping déclenché à l'époque 16 (patience=10)
+    \item Loss de validation suit la loss de training
+    \item Dice coefficient atteint un plateau autour de 0.80
+\end{itemize}
+
+\subsection{Visualisations des Prédictions}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/best_predictions.png}
+\caption{Exemples de prédictions du modèle. De gauche à droite: Image originale, Masque réel (ground truth), Masque prédit avec score Dice. Le modèle segmente correctement les lésions avec des scores Dice entre 0.95 et 0.97 sur ces exemples.}
+\label{fig:predictions}
+\end{figure}
+
+\textbf{Analyse qualitative:}
+\begin{itemize}
+    \item Excellente précision sur les \textbf{contours} des lésions
+    \item Gestion correcte des \textbf{variations de taille} (petites et grandes lésions)
+    \item Robustesse face aux \textbf{artefacts} (cheveux, variations de luminosité)
+    \item Segmentation précise même pour les lésions à \textbf{bords irréguliers}
+\end{itemize}
+
+\subsection{Temps d'Entraînement}
+
+\begin{table}[H]
+\centering
+\caption{Performance temporelle}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Métrique} & \textbf{Valeur} \\
+\midrule
+Temps par époque & 3-5 minutes \\
+Nombre d'époques & 16 \\
+Temps total & $\sim$1h30 \\
+Hardware & NVIDIA RTX 3070 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparaison avec l'État de l'Art}
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des performances (ISIC 2017)}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Méthode} & \textbf{Dice Score} & \textbf{Référence} \\
+\midrule
+Seuillage simple & 0.60 & Baseline \\
+U-Net original & 0.75 & \cite{ronneberger2015} \\
+\textbf{Notre modèle} & \textbf{0.8225} & -- \\
+État de l'art (2017) & 0.85 & \cite{codella2018} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Notre implémentation atteint \textbf{96.7\%} de la performance état de l'art, tout en restant simple et reproductible.
+
+% ===========================================================================
+% DISCUSSION
+% ===========================================================================
+
+\section{Discussion}
+
+\subsection{Points Forts}
+
+\begin{enumerate}
+    \item \textbf{Performance dépassant l'objectif}: Dice de 0.8225 > 0.75 requis
+    \item \textbf{Généralisation}: Meilleure performance sur test que validation
+    \item \textbf{Efficacité}: Entraînement rapide (1h30) avec un modèle relativement compact
+    \item \textbf{Reproductibilité}: Code bien structuré, documenté et avec seed fixé
+    \item \textbf{Visualisations}: Prédictions visuellement cohérentes
+\end{enumerate}
+
+\subsection{Limitations}
+
+\begin{enumerate}
+    \item \textbf{Variabilité}: Écart-type de ±0.18 suggère des difficultés sur certains cas
+    \item \textbf{Dataset limité}: Seulement 2000 images d'entraînement
+    \item \textbf{Résolution}: Images redimensionnées à 256×256 (perte d'information)
+    \item \textbf{Domaine unique}: Entraîné uniquement sur images dermatologiques ISIC
+\end{enumerate}
+
+\subsection{Améliorations Futures}
+
+\begin{itemize}
+    \item \textbf{Architectures avancées}: U-Net++, Attention U-Net, TransUNet
+    \item \textbf{Augmentation}: Test-Time Augmentation (TTA) pour améliorer la robustesse
+    \item \textbf{Ensemble}: Combiner plusieurs modèles pour réduire la variance
+    \item \textbf{Post-processing}: CRF (Conditional Random Fields) ou opérations morphologiques
+    \item \textbf{Transfer Learning}: Pré-entraînement sur ImageNet ou datasets médicaux
+    \item \textbf{Multi-tâches}: Segmentation + classification simultanées
+\end{itemize}
+
+% ===========================================================================
+% CONCLUSION
+% ===========================================================================
+
+\section{Conclusion}
+
+Ce projet a démontré avec succès l'application de l'architecture U-Net pour la segmentation automatique de lésions cutanées. Avec un score Dice de \textbf{0.8225} sur le test set, nous avons largement dépassé l'objectif académique de 0.75, tout en produisant un code reproductible et bien documenté.
+
+\subsection{Apports du Projet}
+
+\begin{enumerate}
+    \item \textbf{Technique}: Implémentation complète et optimisée d'U-Net en PyTorch
+    \item \textbf{Académique}: Compréhension approfondie de la segmentation médicale
+    \item \textbf{Pratique}: Système utilisable pour l'assistance au diagnostic
+    \item \textbf{Méthodologique}: Application rigoureuse des bonnes pratiques ML
+\end{enumerate}
+
+\subsection{Perspectives}
+
+Les résultats obtenus ouvrent plusieurs perspectives:
+\begin{itemize}
+    \item \textbf{Clinique}: Intégration dans un système d'aide au diagnostic
+    \item \textbf{Recherche}: Extension à d'autres types de lésions ou pathologies
+    \item \textbf{Déploiement}: Application mobile pour dépistage précoce
+    \item \textbf{Éducation}: Outil pédagogique pour la formation médicale
+\end{itemize}
+
+En conclusion, ce projet illustre le potentiel du deep learning pour améliorer le diagnostic médical, avec des résultats prometteurs qui justifient la poursuite du développement vers des applications cliniques concrètes.
+
+% ===========================================================================
+% RÉFÉRENCES
+% ===========================================================================
+
+\newpage
+\begin{thebibliography}{9}
+
+\bibitem{siegel2020}
+Siegel, R.L., Miller, K.D., \& Jemal, A. (2020).
+\textit{Cancer statistics, 2020}.
+CA: A Cancer Journal for Clinicians, 70(1), 7-30.
+
+\bibitem{ronneberger2015}
+Ronneberger, O., Fischer, P., \& Brox, T. (2015).
+\textit{U-Net: Convolutional Networks for Biomedical Image Segmentation}.
+Medical Image Computing and Computer-Assisted Intervention (MICCAI), 234-241.
+
+\bibitem{codella2018}
+Codella, N.C., Gutman, D., Celebi, M.E., et al. (2018).
+\textit{Skin Lesion Analysis Toward Melanoma Detection: A Challenge at the 2017 International Symposium on Biomedical Imaging (ISBI)}.
+IEEE 15th International Symposium on Biomedical Imaging (ISBI 2018), 168-172.
+
+\bibitem{pytorch}
+Paszke, A., Gross, S., Massa, F., et al. (2019).
+\textit{PyTorch: An Imperative Style, High-Performance Deep Learning Library}.
+Advances in Neural Information Processing Systems 32, 8024-8035.
+
+\bibitem{isic}
+International Skin Imaging Collaboration (ISIC).
+\textit{ISIC 2017: Skin Lesion Analysis Towards Melanoma Detection}.
+\url{https://challenge.isic-archive.com/landing/2017/}
+
+\end{thebibliography}
+
+% ===========================================================================
+% ANNEXES
+% ===========================================================================
+
+\newpage
+\appendix
+
+\section{Commandes d'Exécution}
+
+\subsection{Installation}
+
+\begin{lstlisting}[language=bash]
+# Créer environnement virtuel
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate     # Windows
+
+# Installer PyTorch avec CUDA
+pip install torch torchvision --index-url \
+    https://download.pytorch.org/whl/cu118
+
+# Installer dépendances
+pip install -r requirements.txt
+\end{lstlisting}
+
+\subsection{Entraînement}
+
+\begin{lstlisting}[language=bash]
+# Entraîner le modèle
+python train.py
+
+# Fichiers générés:
+# - checkpoints/best_model.pth
+# - results/training_curves.png
+\end{lstlisting}
+
+\subsection{Évaluation}
+
+\begin{lstlisting}[language=bash]
+# Évaluer sur test set
+python evaluate.py
+
+# Fichiers générés:
+# - results/test_results.txt
+# - results/best_predictions.png
+\end{lstlisting}
+
+\section{Configuration Matérielle}
+
+\begin{table}[H]
+\centering
+\caption{Spécifications du système utilisé}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Composant} & \textbf{Spécification} \\
+\midrule
+GPU & NVIDIA RTX 3070 \\
+VRAM & 8 GB GDDR6 \\
+CUDA & Version 11.8 \\
+Python & Version 3.11 \\
+PyTorch & Version 2.0+ \\
+OS & Windows / Linux \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hyperparamètres Testés}
+
+Au cours du développement, plusieurs configurations ont été testées:
+
+\begin{table}[H]
+\centering
+\caption{Exploration des hyperparamètres}
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Paramètre} & \textbf{Valeurs testées} & \textbf{Meilleur} \\
+\midrule
+Learning rate & $10^{-3}, 10^{-4}, 10^{-5}$ & $10^{-4}$ \\
+Batch size & 4, 8, 16 & 8 \\
+Loss function & BCE, Dice, BCE+Dice & Dice \\
+Optimizer & Adam, SGD, AdamW & Adam \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

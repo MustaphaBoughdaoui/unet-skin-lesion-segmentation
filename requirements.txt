@@ -1,0 +1,23 @@
+# Dépendances pour le projet de segmentation de lésions cutanées
+# Installation: pip install -r requirements.txt
+
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Traitement d'images
+Pillow>=9.0.0
+opencv-python>=4.7.0
+
+# Calculs scientifiques
+numpy>=1.24.0
+
+# Visualisation
+matplotlib>=3.7.0
+
+# Barre de progression
+tqdm>=4.65.0
+
+# Optionnel: support de notebooks
+jupyter>=1.0.0
+ipykernel>=6.20.0

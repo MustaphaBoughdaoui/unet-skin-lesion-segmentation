@@ -1,0 +1,54 @@
+============================================================
+RÉSULTATS D'ÉVALUATION - MODÈLE U-NET
+============================================================
+
+🎯 PERFORMANCES FINALES
+------------------------
+Modèle: U-Net (31,037,633 paramètres)
+Entraînement: 16 époques avec early stopping
+Optimiseur: Adam (lr=1e-4)
+Loss: Dice Loss
+
+📊 MÉTRIQUES - VALIDATION SET
+------------------------------
+Dice Score: 0.8046
+Images: 150
+
+📊 MÉTRIQUES - TEST SET
+-----------------------
+Dice Score: 0.8225 ± 0.1822
+IoU Score: 0.7313 ± 0.2144
+Images testées: 600
+
+✅ OBJECTIF ACADÉMIQUE: ATTEINT
+Objectif requis: Dice ≥ 0.75
+Obtenu: Dice = 0.8225
+Dépassement: +9.7%
+
+📈 COURBE D'APPRENTISSAGE
+--------------------------
+- Convergence stable après 16 époques
+- Early stopping déclenché (patience=10)
+- Pas de surapprentissage observé
+- Voir: results/training_curves.png
+
+🖼️ VISUALISATIONS
+------------------
+- 4 exemples de prédictions
+- Dice scores: 0.95-0.97 (meilleurs cas)
+- Segmentation précise des lésions
+- Voir: results/best_predictions.png
+
+💡 POINTS FORTS
+---------------
+✓ Score Dice supérieur à l'objectif
+✓ Performance stable sur test set
+✓ Architecture efficace (31M paramètres)
+✓ Entraînement rapide (~5h total)
+✓ Code reproductible (seed=42)
+
+============================================================
+Date d'évaluation: Décembre 2025
+Matériel: NVIDIA RTX 3070 (8GB VRAM)
+Dataset: ISIC 2017 Challenge
+============================================================

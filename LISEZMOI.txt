@@ -1,0 +1,100 @@
+=============================================================================
+PROJET : SEGMENTATION AUTOMATIQUE DE LÉSIONS CUTANÉES AVEC U-NET
+=============================================================================
+
+📁 STRUCTURE DU PROJET
+----------------------
+Unet-melanoma/
+├── README.md                   # Documentation complète du projet
+├── requirements.txt            # Dépendances Python
+├── config.py                   # Configuration centralisée
+├── train.py                    # Script d'entraînement du modèle
+├── evaluate.py                 # Script d'évaluation sur test set
+├── utils.py                    # Fonctions utilitaires (Dice, IoU, visualisation)
+├── models/
+│   ├── __init__.py
+│   └── unet.py                # Architecture U-Net (31M paramètres)
+├── datasets/
+│   ├── __init__.py
+│   └── dataset.py             # Chargement et augmentation des données
+├── checkpoints/
+│   └── best_model.pth         # Modèle entraîné (Dice: 0.8046)
+├── results/
+│   ├── training_curves.png    # Courbes d'entraînement
+│   ├── best_predictions.png   # Visualisations des prédictions
+│   └── test_results.txt       # Résultats détaillés sur test set
+└── data-isic/                 # Dataset ISIC 2017 (à fournir)
+    ├── train/
+    ├── validation/
+    └── test/
+
+🎯 RÉSULTATS OBTENUS
+--------------------
+✅ Dice Score (Validation): 0.8046
+✅ Dice Score (Test): 0.8225
+✅ IoU (Test): 0.7313
+✅ Objectif académique (≥0.75): DÉPASSÉ
+
+📦 INSTALLATION
+---------------
+1. Installer Python 3.11 (pas 3.13, incompatibilité PyTorch)
+2. Créer un environnement virtuel:
+   python -m venv venv
+   venv\Scripts\activate  (Windows)
+   source venv/bin/activate  (Linux/Mac)
+3. Installer les dépendances:
+   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+   pip install -r requirements.txt
+
+🚀 UTILISATION
+--------------
+1. ENTRAÎNER LE MODÈLE:
+   python train.py
+   
+2. ÉVALUER LE MODÈLE:
+   python evaluate.py
+
+3. VISUALISER LES RÉSULTATS:
+   - Courbes: results/training_curves.png
+   - Prédictions: results/best_predictions.png
+   - Métriques: results/test_results.txt
+
+📊 DATASET
+----------
+Dataset ISIC 2017 Challenge:
+- Training: 2000 images + masques
+- Validation: 150 images + masques
+- Test: 600 images + masques
+Source: https://challenge.isic-archive.com/landing/2017/
+
+⚙️ ARCHITECTURE
+---------------
+U-Net avec:
+- Encoder: 4 blocs (64, 128, 256, 512 features)
+- Bottleneck: 1024 features
+- Decoder: 4 blocs avec skip connections
+- Total: 31,037,633 paramètres
+
+🔧 HYPERPARAMÈTRES
+------------------
+- Image size: 256x256
+- Batch size: 8
+- Learning rate: 1e-4
+- Optimizer: Adam
+- Loss: Dice Loss
+- Scheduler: ReduceLROnPlateau
+- Early stopping: Patience 10
+- Augmentations: Flips, rotation ±45°, brightness/contrast
+
+📝 NOTES IMPORTANTES
+--------------------
+1. GPU CUDA nécessaire pour entraînement (RTX 3070 utilisé)
+2. Seed fixé à 42 pour reproductibilité
+3. Checkpoint sauvegarde automatique du meilleur modèle
+4. Entraînement: ~16 époques, ~3-5 min/époque sur RTX 3070
+
+=============================================================================
+Projet réalisé dans le cadre du cours de Deep Learning
+Date: Décembre 2025
+Framework: PyTorch 2.0+
+=============================================================================
